@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEMA CENTRAL DE CONTROL GLOBAL & GALÁCTICO v9.9.9</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: JetBrains Mono para estética hacker -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-green: #00ff41;
+            --neon-cyan: #00f3ff;
+            --neon-red: #ff003c;
+            --dark-bg: #050a07;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: var(--dark-bg);
+            color: var(--neon-green);
+            overflow-x: hidden;
+            transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55), filter 0.3s ease;
+        }
+
+        /* Efecto de líneas de escaneo CRT */
+        .crt-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 3px, 6px 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Brillos neón */
+        .glow-green {
+            text-shadow: 0 0 8px rgba(0, 255, 65, 0.7);
+        }
+        .glow-cyan {
+            text-shadow: 0 0 8px rgba(0, 243, 255, 0.7);
+        }
+        .glow-red {
+            text-shadow: 0 0 8px rgba(255, 0, 60, 0.8);
+        }
+
+        .box-glow-green {
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.2), inset 0 0 10px rgba(0, 255, 65, 0.1);
+            border: 1px solid rgba(0, 255, 65, 0.5);
+        }
+        .box-glow-green:hover {
+            box-shadow: 0 0 25px rgba(0, 255, 65, 0.5), inset 0 0 15px rgba(0, 255, 65, 0.2);
+        }
+
+        .box-glow-cyan {
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2), inset 0 0 10px rgba(0, 243, 255, 0.1);
+            border: 1px solid rgba(0, 243, 255, 0.5);
+        }
+        .box-glow-cyan:hover {
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.5), inset 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+
+        .box-glow-red {
+            box-shadow: 0 0 15px rgba(255, 0, 60, 0.3), inset 0 0 10px rgba(255, 0, 60, 0.1);
+            border: 1px solid rgba(255, 0, 60, 0.6);
+        }
+
+        /* Cursor parpadeante */
+        .cursor-blink {
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Efecto de gravedad invertida */
+        .gravity-inverted {
+            transform: rotate(180deg);
+        }
+
+        /* Modo Incógnito Cuántico */
+        .quantum-incognito {
+            filter: hue-rotate(140deg) contrast(130%) invert(10%);
+        }
+
+        /* Animación de sacudida para autodestrucción */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .shake-screen {
+            animation: shake 0.4s infinite;
+        }
+
+        /* Barra de desplazamiento personalizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020503;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00ff41;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2 sm:p-4 md:p-6 relative select-none">
+
+    <!-- Fondo Matrix Canvas -->
+    <canvas id="matrix-bg" class="fixed top-0 left-0 w-full h-full opacity-15 pointer-events-none z-0"></canvas>
+    
+    <!-- Superposición CRT -->
+    <div class="crt-overlay"></div>
+
+    <!-- Contenedor Principal -->
+    <div class="relative z-10 max-w-6xl w-full mx-auto flex flex-col gap-4 md:gap-6">
+        
+        <!-- Banner Superior Destacado -->
+        <div class="bg-gradient-to-r from-red-950/90 via-black to-purple-950/90 border-2 border-red-500/80 rounded-xl py-3 px-4 text-center shadow-[0_0_20px_rgba(255,0,60,0.4)]">
+            <h2 class="text-sm sm:text-lg md:text-xl font-black uppercase tracking-[0.2em] text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-white to-purple-400 drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]">
+                "de los creadores de la redpill y blackpill"
+            </h2>
+        </div>
+
+        <!-- Encabezado / Barra de Estado Superior -->
+        <header class="bg-black/85 backdrop-blur-md rounded-xl p-4 box-glow-green flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+                <div class="flex items-center gap-2 text-xs sm:text-sm text-emerald-400 mb-1">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-green-500 animate-ping"></span>
+                    <span>CONEXIÓN ENCRIPTADA QUANTUM-VPN v4.2</span>
+                </div>
+                <h1 class="text-base sm:text-xl md:text-2xl font-extrabold tracking-wider glow-green text-white">
+                    SISTEMA CENTRAL DE CONTROL GLOBAL & GALÁCTICO v9.9.9
+                </h1>
+                <p class="text-xs sm:text-sm text-green-400 font-bold mt-1">
+                    > ACCESO ROOT AUTORIZADO // BIENVENIDO, COMANDANTE SUPREMO
+                </p>
+            </div>
+
+            <!-- Telemetría Falsa y Control de Audio -->
+            <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-between lg:justify-end border-t lg:border-t-0 border-green-900/60 pt-3 lg:pt-0">
+                <div class="text-xs space-y-1 bg-green-950/40 px-3 py-2 rounded-lg border border-green-800/50">
+                    <div>IP OCULTA: <span class="text-white font-bold" id="fake-ip">192.168.666.420</span></div>
+                    <div>AMENAZA: <span id="threat-level" class="text-yellow-400 font-bold">MODERADA (ABURRIDO)</span></div>
+                </div>
+
+                <button id="audio-toggle" onclick="toggleAudio()" class="px-3 py-2.5 rounded-lg bg-green-950/70 hover:bg-green-900/80 border border-green-500 text-xs sm:text-sm font-bold flex items-center gap-2 transition active:scale-95 cursor-pointer">
+                    <span id="audio-icon">🔊</span>
+                    <span id="audio-text">SONIDO: ON</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Panel de Control Principal: Botones Masivos -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+            <!-- Botón 1: Hackear el Mundo -->
+            <button id="btn-hack-world" onclick="startHackSequence('world')" class="group relative overflow-hidden bg-black/90 hover:bg-green-950/40 rounded-2xl p-6 sm:p-8 box-glow-green transition-all duration-300 flex flex-col items-center justify-center text-center cursor-pointer active:scale-98">
+                <div class="text-4xl sm:text-5xl mb-3 group-hover:scale-110 transition-transform duration-300">🌍</div>
+                <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-green-400 glow-green tracking-wide">
+                    HACKEAR EL MUNDO
+                </h2>
+                <p class="text-xs sm:text-sm text-green-300/80 mt-2 max-w-sm">
+                    Infiltrar satélites, bancos centrales, tostadoras inteligentes y la receta secreta de la abuela.
+                </p>
+                <div class="mt-4 px-3 py-1 rounded-full bg-green-500/10 border border-green-500/40 text-[11px] uppercase tracking-widest text-green-300">
+                    [ EJECUTAR PROTOCOLO TIERRA ]
+                </div>
+            </button>
+
+            <!-- Botón 2: Hackear el Espacio -->
+            <button id="btn-hack-space" onclick="startHackSequence('space')" class="group relative overflow-hidden bg-black/90 hover:bg-cyan-950/40 rounded-2xl p-6 sm:p-8 box-glow-cyan transition-all duration-300 flex flex-col items-center justify-center text-center cursor-pointer active:scale-98">
+                <div class="text-4xl sm:text-5xl mb-3 group-hover:scale-110 transition-transform duration-300">🚀</div>
+                <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-cyan-400 glow-cyan tracking-wide">
+                    HACKEAR EL ESPACIO
+                </h2>
+                <p class="text-xs sm:text-sm text-cyan-300/80 mt-2 max-w-sm">
+                    Secuestrar telescopios, alterar órbitas planetarias y robar el Wi-Fi de civilizaciones alienígenas.
+                </p>
+                <div class="mt-4 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/40 text-[11px] uppercase tracking-widest text-cyan-300">
+                    [ EJECUTAR PROTOCOLO GALAXIA ]
+                </div>
+            </button>
+        </section>
+
+        <!-- Terminal Interactiva y Barra de Progreso -->
+        <section class="bg-black/90 rounded-2xl p-4 sm:p-6 box-glow-green flex flex-col gap-4">
+            <!-- Barra superior de la terminal -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-green-900/70 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span>
+                    <span class="w-3 h-3 rounded-full bg-yellow-500 inline-block"></span>
+                    <span class="w-3 h-3 rounded-full bg-green-500 inline-block"></span>
+                    <span class="ml-2 text-xs sm:text-sm font-bold text-green-400">root@matrix-mainframe:~# ./infiltracion.sh</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="status-badge" class="text-xs px-2.5 py-1 rounded bg-green-950 text-green-400 border border-green-700">
+                        EN ESPERA DE ÓRDENES
+                    </span>
+                    <button onclick="clearTerminal()" class="text-xs px-2.5 py-1 rounded bg-neutral-900 hover:bg-neutral-800 text-gray-300 border border-gray-700 cursor-pointer">
+                        LIMPIAR CONSOLA
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra de Progreso Dinámica -->
+            <div id="progress-container" class="hidden flex-col gap-1.5">
+                <div class="flex justify-between text-xs font-bold">
+                    <span id="progress-label" class="text-green-400">INYECTANDO PAYLOAD...</span>
+                    <span id="progress-percent" class="text-white">0%</span>
+                </div>
+                <div class="w-full h-4 bg-green-950/60 rounded-full overflow-hidden border border-green-600/50 p-0.5">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-green-500 to-emerald-300 rounded-full transition-all duration-150" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Grid de Terminal + Radar ASCII -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+                <!-- Ventana de Logs / Salida de Terminal -->
+                <div id="terminal-output" class="lg:col-span-2 h-64 sm:h-80 overflow-y-auto font-mono text-xs sm:text-sm space-y-2 pr-2 scroll-smooth">
+                    <div class="text-green-500/80">[SISTEMA] Inicializando módulos de intrusión cuántica... OK</div>
+                    <div class="text-green-500/80">[SISTEMA] Evadiendo rastreo del FBI, CIA, NSA y tu proveedor de internet... OK</div>
+                    <div class="text-yellow-400">[AVISO] Todos los sistemas globales y espaciales son vulnerables. Selecciona un objetivo arriba.</div>
+                    <div class="text-green-400 flex items-center gap-1">
+                        <span>></span><span class="cursor-blink bg-green-400 w-2 h-4 inline-block"></span>
+                    </div>
+                </div>
+
+                <!-- Radar / Mapa ASCII en Vivo -->
+                <div class="bg-green-950/20 border border-green-800/60 rounded-xl p-3 flex flex-col justify-between items-center text-center">
+                    <div class="w-full flex justify-between items-center text-[10px] text-green-400 border-b border-green-900/50 pb-1.5">
+                        <span class="font-bold">RADAR ORBITAL ASCII</span>
+                        <span id="radar-target" class="text-yellow-400 animate-pulse">ESCANEO PASIVO</span>
+                    </div>
+                    <pre id="ascii-radar" class="text-[10px] sm:text-xs leading-tight text-green-400 font-mono my-auto py-2 select-none overflow-hidden">
+      . - ~ ~ ~ - .
+   . '      |      ' .
+  .         |         .
+ .          |          .
+.-----------+-----------.
+ .          |          .
+  .         |         .
+   .        |        .
+      ' - _ _ _ - '
+                    </pre>
+                    <div class="w-full text-[10px] text-green-500/80 border-t border-green-900/50 pt-1.5 flex justify-between">
+                        <span>LAT: <span id="radar-lat">19.4326° N</span></span>
+                        <span>LON: <span id="radar-lon">99.1332° W</span></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sub-Controles Absurdos / Herramientas Extra -->
+        <section class="bg-black/85 rounded-2xl p-4 sm:p-6 box-glow-green">
+            <h3 class="text-sm sm:text-base font-bold text-green-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                <span>⚡</span> MÓDULOS EXPERIMENTALES & HERRAMIENTAS DE CAOS
+            </h3>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <!-- Toggle 1: Modo Incógnito Cuántico -->
+                <button id="btn-incognito" onclick="toggleIncognito()" class="p-3.5 rounded-xl bg-green-950/30 hover:bg-green-900/50 border border-green-600/60 text-left transition flex flex-col justify-between gap-2 cursor-pointer active:scale-95">
+                    <div class="flex justify-between items-center w-full">
+                        <span class="text-xl">🕵️‍♂️</span>
+                        <span id="badge-incognito" class="text-[10px] px-2 py-0.5 rounded bg-gray-800 text-gray-400 font-bold">OFF</span>
+                    </div>
+                    <div>
+                        <div class="font-bold text-xs sm:text-sm text-white">Modo Incógnito Cuántico</div>
+                        <div class="text-[11px] text-green-400/80 mt-0.5">Oculta tu existencia en 11 dimensiones.</div>
+                    </div>
+                </button>
+
+                <!-- Botón 2: Descargar más RAM -->
+                <button id="btn-ram" onclick="downloadRam()" class="p-3.5 rounded-xl bg-green-950/30 hover:bg-green-900/50 border border-green-600/60 text-left transition flex flex-col justify-between gap-2 cursor-pointer active:scale-95">
+                    <div class="flex justify-between items-center w-full">
+                        <span class="text-xl">💾</span>
+                        <span id="badge-ram" class="text-[10px] px-2 py-0.5 rounded bg-green-900 text-green-300 font-bold">+64 TB</span>
+                    </div>
+                    <div>
+                        <div class="font-bold text-xs sm:text-sm text-white">Descargar más RAM</div>
+                        <div class="text-[11px] text-green-400/80 mt-0.5">Inyecta 64 Terabytes DDR9 directo al navegador.</div>
+                    </div>
+                </button>
+
+                <!-- Botón 3: Invertir Gravedad Local -->
+                <button id="btn-gravity" onclick="invertGravity()" class="p-3.5 rounded-xl bg-cyan-950/30 hover:bg-cyan-900/50 border border-cyan-600/60 text-left transition flex flex-col justify-between gap-2 cursor-pointer active:scale-95">
+                    <div class="flex justify-between items-center w-full">
+                        <span class="text-xl">🙃</span>
+                        <span id="badge-gravity" class="text-[10px] px-2 py-0.5 rounded bg-cyan-900 text-cyan-300 font-bold">1.0 G</span>
+                    </div>
+                    <div>
+                        <div class="font-bold text-xs sm:text-sm text-white">Invertir Gravedad Local</div>
+                        <div class="text-[11px] text-cyan-300/80 mt-0.5">Altera la constante gravitacional de tu pantalla.</div>
+                    </div>
+                </button>
+
+                <!-- Botón 4: Autodestrucción -->
+                <button id="btn-self-destruct" onclick="triggerSelfDestruct()" class="p-3.5 rounded-xl bg-red-950/40 hover:bg-red-900/60 border border-red-600/70 text-left transition flex flex-col justify-between gap-2 cursor-pointer active:scale-95">
+                    <div class="flex justify-between items-center w-full">
+                        <span class="text-xl">☢️</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-red-900 text-red-200 font-bold animate-pulse">PELIGRO</span>
+                    </div>
+                    <div>
+                        <div class="font-bold text-xs sm:text-sm text-red-400">Autodestrucción (5s)</div>
+                        <div class="text-[11px] text-red-300/80 mt-0.5">Elimina toda evidencia y formatea el universo.</div>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- Pie de página -->
+        <footer class="text-center text-xs text-green-600/80 pb-2">
+            [ ADVERTENCIA: Esta terminal es 100% real* (*Realmente una broma. Ningún satélite o tostadora fue dañado). ]
+        </footer>
+    </div>
+
+    <!-- Modal Dramático de Autodestrucción / Resultados -->
+    <div id="dramatic-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div id="modal-box" class="max-w-md w-full bg-black border-2 border-red-500 rounded-2xl p-6 text-center box-glow-red flex flex-col items-center gap-4">
+            <div id="modal-icon" class="text-6xl animate-bounce">☢️</div>
+            <h2 id="modal-title" class="text-2xl sm:text-3xl font-extrabold text-red-500 glow-red">
+                AUTODESTRUCCIÓN INICIADA
+            </h2>
+            <p id="modal-message" class="text-sm sm:text-base text-gray-200">
+                Borrando historial de navegación y detonando núcleo en...
+            </p>
+            <div id="modal-countdown" class="text-6xl font-black text-white glow-red my-2">
+                5
+            </div>
+            <button id="modal-close-btn" onclick="closeModal()" class="hidden mt-2 px-6 py-2.5 rounded-xl bg-green-600 hover:bg-green-500 text-black font-extrabold text-sm tracking-wider transition cursor-pointer">
+                ENTENDIDO, SEGUIR HACKEANDO
+            </button>
+        </div>
+    </div>
+
+    <!-- Canvas para Confeti -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+    <script>
+        /* ==========================================================================
+           1. SISTEMA DE AUDIO SINTETIZADO (WEB AUDIO API)
+           ========================================================================== */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudio() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('audio-icon');
+            const text = document.getElementById('audio-text');
+            if (soundEnabled) {
+                initAudio();
+                icon.textContent = '🔊';
+                text.textContent = 'SONIDO: ON';
+                playBeep(600, 0.08, 'sine');
+            } else {
+                icon.textContent = '🔇';
+                text.textContent = 'SONIDO: OFF';
+            }
+        }
+
+        function playBeep(freq = 440, duration = 0.05, type = 'square', vol = 0.08) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Ignorar errores si el navegador bloquea audio sin interacción previa
+            }
+        }
+
+        function playTypingTick() {
+            const randomFreq = 300 + Math.random() * 500;
+            playBeep(randomFreq, 0.03, 'square', 0.03);
+        }
+
+        function playSuccessFanfare() {
+            if (!soundEnabled) return;
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // Do, Mi, Sol, Do alto
+            notes.forEach((freq, idx) => {
+                setTimeout(() => playBeep(freq, 0.15, 'triangle', 0.12), idx * 100);
+            });
+        }
+
+        function playAlarmBeep() {
+            playBeep(880, 0.15, 'sawtooth', 0.12);
+            setTimeout(() => playBeep(440, 0.15, 'sawtooth', 0.12), 160);
+        }
+
+        /* ==========================================================================
+           2. EFECTO LLUVIA MATRIX EN CANVAS
+           ========================================================================== */
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$+-*/=%""\'#&_(),.;:?!\\|{}<>[]^~アイウエオカキクケコサシスセソタチツテト';
+        const fontSize = 14;
+        let columns = Math.floor(width / fontSize);
+        let drops = Array(columns).fill(1);
+        let matrixColor = '#00ff41';
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            columns = Math.floor(width / fontSize);
+            drops = Array(columns).fill(1);
+        });
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(5, 10, 7, 0.08)';
+            ctx.fillRect(0, 0, width, height);
+            ctx.fillStyle = matrixColor;
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters.charAt(Math.floor(Math.random() * letters.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 45);
+
+        /* ==========================================================================
+           3. LÓGICA DE HACKEO DEL MUNDO Y DEL ESPACIO
+           ========================================================================== */
+        let isHacking = false;
+        let currentHackInterval = null;
+
+        const worldMessages = [
+            { type: 'hex', text: '0x7F8A9B2C: INYECTANDO SQL EN EL SERVIDOR DEL PENTÁGONO...' },
+            { type: 'info', text: 'Bypassing firewall de la NASA con contraseña "admin123"... ¡ACCESO CONCEDIDO!' },
+            { type: 'warn', text: 'Descargando todos los memes clasificados del Área 51 (420.69 GB)...' },
+            { type: 'hex', text: '0x004F1A22: OVERRIDE_GLOBAL_FOOD_LAWS -> EXECUTING...' },
+            { type: 'info', text: 'Declarando ilegal la pizza con piña en 194 países mediante decreto digital...' },
+            { type: 'info', text: 'Hackeando semáforos de Tokio, Nueva York y tu colonia para ponerlos en verde...' },
+            { type: 'warn', text: 'Transfiriendo $999,999,999,999 a tu cuenta bancaria (Error: El Banco Mundial no tiene tanto dinero)...' },
+            { type: 'info', text: 'Reprogramando todas las tostadoras inteligentes del planeta para que quemen una carita feliz...' },
+            { type: 'hex', text: '0x99887766: ROOT_ACCESS_PLANET_EARTH_CONFIRMED [100%]' },
+            { type: 'success', text: '✅ ¡EL MUNDO HA SIDO HACKEADO CON ÉXITO! Ahora eres el Dueño Supremo del Planeta Tierra.' }
+        ];
+
+        const spaceMessages = [
+            { type: 'hex', text: '0xSP4C3_01: CALIBRANDO ANTENA DE MICROONDAS PARA SEÑAL INTERGALÁCTICA...' },
+            { type: 'info', text: 'Conectando vía Bluetooth al Telescopio Espacial James Webb (PIN: 0000)... ¡CONECTADO!' },
+            { type: 'warn', text: 'Desviando trayectoria de asteroide clase-X hacia el patio de tu ex...' },
+            { type: 'info', text: 'Interceptando red Wi-Fi alienígena "OVNI_5G_GRATIS" en la galaxia de Andrómeda...' },
+            { type: 'hex', text: '0xM4RS_GRV: ALTERING_PLANETARY_PHYSICS_ENGINE...' },
+            { type: 'info', text: 'Reduciendo la gravedad de Marte al 5% para que los astronautas reboten como canguros...' },
+            { type: 'warn', text: 'Reprogramando los anillos de Saturno para que funcionen como disco de vinilo y reproduzcan cumbias...' },
+            { type: 'info', text: 'Cambiando el color del Sol a modo nocturno (Luz Azul reducida para cuidar tus ojos)...' },
+            { type: 'hex', text: '0xUN1V3RS3: GALACTIC_ADMIN_PRIVILEGES_GRANTED [100%]' },
+            { type: 'success', text: '🚀 ¡EL ESPACIO EXTERIOR HA SIDO HACKEADO! Los extraterrestres ahora te pagan renta.' }
+        ];
+
+        function appendTerminalLine(text, styleClass = 'text-green-400') {
+            const terminal = document.getElementById('terminal-output');
+            // Remover el cursor anterior si existe
+            const oldCursor = terminal.querySelector('.cursor-line');
+            if (oldCursor) oldCursor.remove();
+
+            const line = document.createElement('div');
+            line.className = `${styleClass} leading-relaxed break-words`;
+            
+            const timestamp = new Date().toLocaleTimeString('es-ES', { hour12: false });
+            line.innerHTML = `<span class="opacity-50 text-xs">[${timestamp}]</span> ${text}`;
+            
+            terminal.appendChild(line);
+
+            // Agregar nuevo cursor al final
+            const cursorLine = document.createElement('div');
+            cursorLine.className = 'cursor-line text-green-400 flex items-center gap-1 mt-1';
+            cursorLine.innerHTML = `<span>></span><span class="cursor-blink bg-green-400 w-2 h-4 inline-block"></span>`;
+            terminal.appendChild(cursorLine);
+
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function generateRandomHexDump() {
+            const chars = '0123456789ABCDEF';
+            let hex = 'DUMP: ';
+            for (let i = 0; i < 6; i++) {
+                hex += '0x';
+                for (let j = 0; j < 4; j++) {
+                    hex += chars[Math.floor(Math.random() * 16)];
+                }
+                hex += ' ';
+            }
+            return hex;
+        }
+
+        function startHackSequence(target) {
+            if (isHacking) {
+                playBeep(200, 0.15, 'sawtooth');
+                appendTerminalLine('[ERROR] ¡Espera! Ya hay una infiltración en curso. No satures el satélite.', 'text-red-400 font-bold');
+                return;
+            }
+
+            isHacking = true;
+            initAudio();
+            playBeep(700, 0.1, 'square');
+
+            const isWorld = target === 'world';
+            const messages = isWorld ? worldMessages : spaceMessages;
+            const statusBadge = document.getElementById('status-badge');
+            const threatLevel = document.getElementById('threat-level');
+            const progressContainer = document.getElementById('progress-container');
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercent = document.getElementById('progress-percent');
+            const progressLabel = document.getElementById('progress-label');
+
+            // Cambiar tema de color dinámico
+            matrixColor = isWorld ? '#00ff41' : '#00f3ff';
+            progressBar.className = isWorld 
+                ? 'h-full bg-gradient-to-r from-green-500 to-emerald-300 rounded-full transition-all duration-150'
+                : 'h-full bg-gradient-to-r from-cyan-500 to-blue-300 rounded-full transition-all duration-150';
+
+            statusBadge.textContent = isWorld ? 'HACKEANDO LA TIERRA...' : 'HACKEANDO EL COSMOS...';
+            statusBadge.className = isWorld 
+                ? 'text-xs px-2.5 py-1 rounded bg-green-900 text-green-200 border border-green-400 animate-pulse font-bold'
+                : 'text-xs px-2.5 py-1 rounded bg-cyan-900 text-cyan-200 border border-cyan-400 animate-pulse font-bold';
+
+            threatLevel.textContent = isWorld ? 'CRÍTICA (CAOS MUNDIAL)' : 'CÓSMICA (NIVEL DIOS)';
+            threatLevel.className = 'text-red-500 font-extrabold animate-pulse';
+
+            progressContainer.classList.remove('hidden');
+            progressContainer.classList.add('flex');
+            progressBar.style.width = '0%';
+            progressPercent.textContent = '0%';
+            progressLabel.textContent = isWorld ? 'INFILTRANDO REDES TERRESTRES...' : 'HACKEANDO CONSTELACIONES...';
+            document.getElementById('radar-target').textContent = isWorld ? 'OBJETIVO: TIERRA' : 'OBJETIVO: COSMOS';
+            document.getElementById('radar-target').className = isWorld ? 'text-green-400 font-bold animate-ping' : 'text-cyan-400 font-bold animate-ping';
+
+            appendTerminalLine(`====================================================`, isWorld ? 'text-green-500' : 'text-cyan-400');
+            appendTerminalLine(isWorld ? '>>> INICIANDO SECUENCIA: HACKEAR EL MUNDO <<<' : '>>> INICIANDO SECUENCIA: HACKEAR EL ESPACIO <<<', 'text-white font-extrabold');
+
+            let step = 0;
+            const totalSteps = messages.length;
+
+            currentHackInterval = setInterval(() => {
+                // De vez en cuando soltar un volcado hexadecimal rápido
+                if (Math.random() > 0.45 && step < totalSteps - 1) {
+                    appendTerminalLine(generateRandomHexDump(), 'text-gray-500 text-xs');
+                }
+
+                const currentMsg = messages[step];
+                let colorClass = isWorld ? 'text-green-400' : 'text-cyan-300';
+                
+                if (currentMsg.type === 'warn') colorClass = 'text-yellow-300';
+                if (currentMsg.type === 'hex') colorClass = 'text-purple-400 text-xs';
+                if (currentMsg.type === 'success') colorClass = 'text-white font-extrabold bg-green-900/50 p-2 rounded border border-green-400 block mt-2';
+
+                appendTerminalLine(currentMsg.text, colorClass);
+                playTypingTick();
+
+                step++;
+                const percent = Math.min(100, Math.round((step / totalSteps) * 100));
+                progressBar.style.width = `${percent}%`;
+                progressPercent.textContent = `${percent}%`;
+
+                if (step >= totalSteps) {
+                    clearInterval(currentHackInterval);
+                    isHacking = false;
+                    statusBadge.textContent = 'OBJETIVO COMPROMETIDO';
+                    statusBadge.className = 'text-xs px-2.5 py-1 rounded bg-emerald-900 text-emerald-200 border border-emerald-400 font-bold';
+                    progressLabel.textContent = '¡INFILTRACIÓN COMPLETADA AL 100%!';
+                    document.getElementById('radar-target').textContent = 'HACKEADO [100%]';
+                    document.getElementById('radar-target').className = 'text-emerald-300 font-bold';
+                    playSuccessFanfare();
+                }
+            }, 650);
+        }
+
+        /* ==========================================================================
+           3.5 ANIMACIÓN DE RADAR ASCII EN VIVO
+           ========================================================================== */
+        const radarFrames = [
+            `      . - ~ ~ ~ - .\n   . '      |      ' .\n  .         |         .\n .          |          .\n.-----------+-----------.\n .          |          .\n  .         |         .\n   .        |        .\n      ' - _ _ _ - '`,
+            `      . - ~ ~ ~ - .\n   . '        /    ' .\n  .          /        .\n .          /   *      .\n.----------/------------.\n .        /            .\n  .      /            .\n   .    /            .\n      ' - _ _ _ - '`,
+            `      . - ~ ~ ~ - .\n   . '             ' .\n  .                   .\n .               *     .\n.-----------------------.\n .          \\          .\n  .          \\        .\n   .          \\      .\n      ' - _ _ _ - '`,
+            `      . - ~ ~ ~ - .\n   . '             ' .\n  .                   .\n .     *               .\n.-----------------------.\n .        /            .\n  .      /            .\n   .    /            .\n      ' - _ _ _ - '`
+        ];
+        let radarIdx = 0;
+        setInterval(() => {
+            const radarEl = document.getElementById('ascii-radar');
+            if (radarEl) {
+                radarEl.textContent = radarFrames[radarIdx % radarFrames.length];
+                radarEl.style.color = matrixColor;
+                radarIdx++;
+                if (radarIdx % 3 === 0) {
+                    document.getElementById('radar-lat').textContent = (Math.random() * 180 - 90).toFixed(4) + '°';
+                    document.getElementById('radar-lon').textContent = (Math.random() * 360 - 180).toFixed(4) + '°';
+                }
+            }
+        }, 400);
+
+        function clearTerminal() {
+            playBeep(350, 0.06, 'sine');
+            const terminal = document.getElementById('terminal-output');
+            terminal.innerHTML = '';
+            appendTerminalLine('[SISTEMA] Consola purgada. Rastros eliminados.', 'text-green-400');
+        }
+
+        /* ==========================================================================
+           4. CONTROLES ABSURDOS EXTRA
+           ========================================================================== */
+        let incognitoActive = false;
+        function toggleIncognito() {
+            incognitoActive = !incognitoActive;
+            const body = document.body;
+            const badge = document.getElementById('badge-incognito');
+            const fakeIp = document.getElementById('fake-ip');
+
+            if (incognitoActive) {
+                body.classList.add('quantum-incognito');
+                badge.textContent = 'ACTIVO';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded bg-purple-600 text-white font-bold';
+                fakeIp.textContent = '??? . ??? . ??? . [OCULTO EN EL MULTIVERSO]';
+                playBeep(900, 0.12, 'triangle');
+                appendTerminalLine('[SIGILO] Modo Incógnito Cuántico ACTIVADO. Ni siquiera tú sabes dónde estás.', 'text-purple-300 font-bold');
+            } else {
+                body.classList.remove('quantum-incognito');
+                badge.textContent = 'OFF';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded bg-gray-800 text-gray-400 font-bold';
+                fakeIp.textContent = '192.168.666.420';
+                playBeep(500, 0.1, 'triangle');
+                appendTerminalLine('[SIGILO] Modo Incógnito Cuántico desactivado. Vuelves a ser visible en esta dimensión.', 'text-gray-400');
+            }
+        }
+
+        let ramCount = 0;
+        function downloadRam() {
+            ramCount += 64;
+            const badge = document.getElementById('badge-ram');
+            badge.textContent = `${ramCount} TB TOTAL`;
+            playSuccessFanfare();
+            appendTerminalLine(`[HARDWARE] Descargando 64 TB de RAM DDR9 desde la nube... ¡Instalados! Total RAM virtual: ${ramCount} TB. Ya puedes abrir 3 pestañas de Chrome.`, 'text-emerald-300 font-bold');
+        }
+
+        let gravityInverted = false;
+        function invertGravity() {
+            if (gravityInverted) return;
+            gravityInverted = true;
+            const body = document.body;
+            const badge = document.getElementById('badge-gravity');
+            
+            badge.textContent = '-1.0 G';
+            badge.className = 'text-[10px] px-2 py-0.5 rounded bg-red-600 text-white font-bold';
+            body.classList.add('gravity-inverted');
+            playBeep(250, 0.3, 'sawtooth');
+            appendTerminalLine('[FÍSICA] ¡ALERTA! Constante gravitacional invertida. Sujeta tu teclado antes de que flote al techo.', 'text-cyan-300 font-bold');
+
+            setTimeout(() => {
+                body.classList.remove('gravity-inverted');
+                badge.textContent = '1.0 G';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded bg-cyan-900 text-cyan-300 font-bold';
+                gravityInverted = false;
+                playBeep(550, 0.15, 'sine');
+                appendTerminalLine('[FÍSICA] Gravedad restaurada a la normalidad. Todo vuelve a caer hacia abajo.', 'text-green-400');
+            }, 4000);
+        }
+
+        function triggerSelfDestruct() {
+            const modal = document.getElementById('dramatic-modal');
+            const modalBox = document.getElementById('modal-box');
+            const modalIcon = document.getElementById('modal-icon');
+            const modalTitle = document.getElementById('modal-title');
+            const modalMessage = document.getElementById('modal-message');
+            const modalCountdown = document.getElementById('modal-countdown');
+            const closeBtn = document.getElementById('modal-close-btn');
+
+            // Resetear estado del modal
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            modalBox.className = 'max-w-md w-full bg-black border-2 border-red-500 rounded-2xl p-6 text-center box-glow-red flex flex-col items-center gap-4';
+            modalIcon.textContent = '☢️';
+            modalTitle.textContent = 'AUTODESTRUCCIÓN INICIADA';
+            modalTitle.className = 'text-2xl sm:text-3xl font-extrabold text-red-500 glow-red';
+            modalMessage.textContent = 'Formateando el internet y detonando núcleo en...';
+            modalCountdown.classList.remove('hidden');
+            closeBtn.classList.add('hidden');
+
+            document.body.classList.add('shake-screen');
+            appendTerminalLine('[PELIGRO] ¡SECUENCIA DE AUTODESTRUCCIÓN ACTIVADA! ¡CORRE!', 'text-red-500 font-extrabold');
+
+            let count = 5;
+            modalCountdown.textContent = count;
+            playAlarmBeep();
+
+            const timer = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    modalCountdown.textContent = count;
+                    playAlarmBeep();
+                } else {
+                    clearInterval(timer);
+                    document.body.classList.remove('shake-screen');
+                    
+                    // Giro cómico final
+                    modalBox.className = 'max-w-md w-full bg-black border-2 border-green-400 rounded-2xl p-6 text-center box-glow-green flex flex-col items-center gap-4';
+                    modalIcon.textContent = '🎉';
+                    modalTitle.textContent = '¡BROMA! TODO ESTÁ BIEN';
+                    modalTitle.className = 'text-2xl sm:text-3xl font-extrabold text-green-400 glow-green';
+                    modalMessage.textContent = 'Falsa alarma. El universo sigue intacto y tus archivos están a salvo. ¡Sigue disfrutando tu poder hacker!';
+                    modalCountdown.classList.add('hidden');
+                    closeBtn.classList.remove('hidden');
+
+                    playSuccessFanfare();
+                    launchConfetti();
+                    appendTerminalLine('[SISTEMA] Autodestrucción cancelada. Solo era confeti virtual.', 'text-green-400 font-bold');
+                }
+            }, 1000);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('dramatic-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            playBeep(500, 0.08, 'sine');
+        }
+
+        /* ==========================================================================
+           5. CONFETI PARA EL FINAL DE AUTODESTRUCCIÓN
+           ========================================================================== */
+        function launchConfetti() {
+            const cCanvas = document.getElementById('confetti-canvas');
+            const cCtx = cCanvas.getContext('2d');
+            cCanvas.classList.remove('hidden');
+            cCanvas.width = window.innerWidth;
+            cCanvas.height = window.innerHeight;
+
+            const pieces = [];
+            const colors = ['#00ff41', '#00f3ff', '#ff003c', '#ffe600', '#ffffff'];
+
+            for (let i = 0; i < 120; i++) {
+                pieces.push({
+                    x: Math.random() * cCanvas.width,
+                    y: Math.random() * cCanvas.height - cCanvas.height,
+                    w: Math.random() * 10 + 5,
+                    h: Math.random() * 10 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 4 + 2,
+                    speedX: Math.random() * 4 - 2,
+                    rotation: Math.random() * 360
+                });
+            }
+
+            let frames = 0;
+            function updateConfetti() {
+                cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+                pieces.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.rotation += 5;
+
+                    cCtx.save();
+                    cCtx.translate(p.x, p.y);
+                    cCtx.rotate((p.rotation * Math.PI) / 180);
+                    cCtx.fillStyle = p.color;
+                    cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    cCtx.restore();
+                });
+
+                frames++;
+                if (frames < 180) {
+                    requestAnimationFrame(updateConfetti);
+                } else {
+                    cCanvas.classList.add('hidden');
+                }
+            }
+            updateConfetti();
+        }
+    </script>
+</body>
+</html>
